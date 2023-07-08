@@ -104,6 +104,7 @@ impl Filter {
     }
 
     fn inner_filter_capacity(num_records: usize) -> usize {
-        num_records / NUM_INNER_FILTERS
+        // round up when dividing
+        (num_records + NUM_INNER_FILTERS - 1) / NUM_INNER_FILTERS
     }
 }
