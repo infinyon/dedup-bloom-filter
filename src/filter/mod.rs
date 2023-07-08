@@ -63,8 +63,11 @@ impl Filter {
     pub fn insert(&mut self, key: Vec<u8>) -> bool {
         // check if the tip is full
         if self.tip_len == Self::inner_filter_capacity(self.cfg.num_records) {
-            // check if we reached maximum inner filters
-            if self.ring.len() + 1 == NUM_INNER_FILTERS {
+            // Check if we reached maximum inner filters.
+            // We should have a maximum of NUM_INNER_FILTERS plus we have the tip.
+            // So we will drop old filters only when we have num_records + INNER_FILTER_SIZE
+            // number of records, which will ensure we don't drop any necessary data.
+            if self.ring.len() == NUM_INNER_FILTERS {
                 self.ring.pop_back();
             }
 
@@ -104,6 +107,8 @@ impl Filter {
     }
 
     fn inner_filter_capacity(num_records: usize) -> usize {
+        // We should have NUM_INNER_FILTERS * inner_filter_capacity(num_records) >= num_records
+        //
         // round up when dividing
         (num_records + NUM_INNER_FILTERS - 1) / NUM_INNER_FILTERS
     }
