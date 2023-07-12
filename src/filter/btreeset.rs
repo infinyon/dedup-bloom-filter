@@ -1,6 +1,6 @@
 use std::collections::BTreeSet as StdBTreeSet;
 
-use super::FilterImpl;
+use super::InnerFilter;
 
 pub struct BTreeSet(StdBTreeSet<Vec<u8>>);
 
@@ -10,7 +10,7 @@ impl BTreeSet {
     }
 }
 
-impl FilterImpl for BTreeSet {
+impl InnerFilter for BTreeSet {
     fn insert(&mut self, key: Vec<u8>) -> bool {
         self.0.insert(key)
     }

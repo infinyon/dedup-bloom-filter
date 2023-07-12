@@ -1,32 +1,13 @@
-use serde::{Deserialize, Serialize};
 use std::{collections::VecDeque, mem};
 
 mod bloom_filter;
 mod btreeset;
+mod config;
 mod hashset;
 
-/// Number of inner filters, this would mean we will have a maximum of
-/// "num_records / 8 amount" (maybe 12.5%) of memory overhead, and
-/// 8x query overhead which might be slightly imroved by compiler by re-using
-/// the hash value and things like that.
-///
-/// This could also be made a config parameter.
-const NUM_INNER_FILTERS: usize = 8;
+pub use config::{FilterConfig, FilterConfigKind};
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-pub struct FilterConfig {
-    kind: FilterConfigKind,
-    num_records: usize,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-enum FilterConfigKind {
-    BloomFilter { bits_per_key: usize },
-    HashSet,
-    BTreeSet,
-}
-
-trait FilterImpl: Send + Sync {
+trait InnerFilter: Send + Sync {
     /// Insert key into the filter.
     ///
     /// If the filter did not previously contain this value, true is returned.
@@ -37,11 +18,17 @@ trait FilterImpl: Send + Sync {
 }
 
 pub struct Filter {
-    ring: VecDeque<Box<dyn FilterImpl>>,
+    // Queue of inner filters, oldest inner filter is dropped when capacity is full.
+    // The memory of the dropped filter is also dropped right now which might be a waste,
+    // we can ideally reset the filter and re-use this memory in the future.
+    // This might help with execution time bounds of this smartmodule since possible allocation
+    // might make processing of a single record take much longer than the average case.
+    ring: VecDeque<Box<dyn InnerFilter>>,
     // we use a separate field for tip instead of putting it into the ring to avoid doing
     // things like ring.front().unwrap().
     // This verifies (at compile time) that we at least have one inner filter at all times.
-    tip: Box<dyn FilterImpl>,
+    tip: Box<dyn InnerFilter>,
+    // This represents how many unique records are in the tip inner filter currently.
     tip_len: usize,
     cfg: FilterConfig,
 }
@@ -51,7 +38,7 @@ impl Filter {
     pub fn new(cfg: FilterConfig) -> Self {
         Self {
             ring: VecDeque::new(),
-            tip: Self::construct_inner_filter(cfg.kind, cfg.num_records),
+            tip: Self::construct_inner_filter(&cfg),
             tip_len: 0,
             cfg,
         }
@@ -62,18 +49,26 @@ impl Filter {
     /// If the filter did not previously contain this value, true is returned.
     pub fn insert(&mut self, key: Vec<u8>) -> bool {
         // check if the tip is full
-        if self.tip_len == Self::inner_filter_capacity(self.cfg.num_records) {
+        if self.tip_len
+            == Self::inner_filter_capacity(
+                self.cfg.num_inner_filters.get(),
+                self.cfg.num_records.get(),
+            )
+        {
             // Check if we reached maximum inner filters.
             // We should have a maximum of NUM_INNER_FILTERS plus we have the tip.
             // So we will drop old filters only when we have num_records + INNER_FILTER_SIZE
             // number of records, which will ensure we don't drop any necessary data.
-            if self.ring.len() == NUM_INNER_FILTERS {
+            if self.ring.len() == self.cfg.num_inner_filters.get() {
+                // This drops memory as well, ideally we would want to re-use this memory
+                // in order to avoid calling the allocator, because calling the allocator
+                // might result in spikes in the processing time of records
                 self.ring.pop_back();
             }
 
             self.ring.push_front(mem::replace(
                 &mut self.tip,
-                Self::construct_inner_filter(self.cfg.kind, self.cfg.num_records),
+                Self::construct_inner_filter(&self.cfg),
             ));
 
             self.tip_len = 0;
@@ -95,9 +90,10 @@ impl Filter {
         insert_res && !found
     }
 
-    fn construct_inner_filter(cfg: FilterConfigKind, num_records: usize) -> Box<dyn FilterImpl> {
-        let cap = Self::inner_filter_capacity(num_records);
-        match cfg {
+    /// Constructs an inner filter with given config
+    fn construct_inner_filter(cfg: &FilterConfig) -> Box<dyn InnerFilter> {
+        let cap = Self::inner_filter_capacity(cfg.num_inner_filters.get(), cfg.num_records.get());
+        match cfg.kind {
             FilterConfigKind::BloomFilter { bits_per_key } => {
                 Box::new(bloom_filter::BloomFilter::new(bits_per_key, cap))
             }
@@ -106,10 +102,11 @@ impl Filter {
         }
     }
 
-    fn inner_filter_capacity(num_records: usize) -> usize {
+    /// Calculate inner filter capacity based on given parameters
+    fn inner_filter_capacity(num_inner_filters: usize, num_records: usize) -> usize {
         // We should have NUM_INNER_FILTERS * inner_filter_capacity(num_records) >= num_records
         //
         // round up when dividing
-        (num_records + NUM_INNER_FILTERS - 1) / NUM_INNER_FILTERS
+        (num_records + num_inner_filters - 1) / num_inner_filters
     }
 }

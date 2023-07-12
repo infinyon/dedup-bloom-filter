@@ -1,7 +1,7 @@
 use sbbf_rs_safe::Filter as Sbbf;
 use xxhash_rust::xxh3::xxh3_64;
 
-use super::FilterImpl;
+use super::InnerFilter;
 
 pub struct BloomFilter(Sbbf);
 
@@ -11,7 +11,7 @@ impl BloomFilter {
     }
 }
 
-impl FilterImpl for BloomFilter {
+impl InnerFilter for BloomFilter {
     fn insert(&mut self, key: Vec<u8>) -> bool {
         !self.0.insert_hash(xxh3_64(&key))
     }
