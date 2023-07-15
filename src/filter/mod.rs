@@ -17,8 +17,11 @@ trait InnerFilter: Send + Sync {
     fn contains(&self, key: &[u8]) -> bool;
 }
 
+/// A frame represents a portion of the overall filter's memory
+/// It has an inner filter and a youngest timestamp marker
 struct Frame {
     inner_filter: Box<dyn InnerFilter>,
+    /// Timestamp of the youngest record inside this filter
     youngest: i64,
 }
 
@@ -41,10 +44,7 @@ pub struct Filter {
 impl Filter {
     /// Create an empty filter using the configuration
     pub fn new(cfg: FilterConfig) -> Self {
-        let tip = Frame {
-            inner_filter: Self::construct_inner_filter(&cfg),
-            youngest: i64::MAX,
-        };
+        let tip = Self::construct_empty_frame(&cfg);
 
         Self {
             ring: VecDeque::new(),
@@ -88,10 +88,7 @@ impl Filter {
                 }
             }
 
-            let new_tip = Frame {
-                inner_filter: Self::construct_inner_filter(&self.cfg),
-                youngest: i64::MAX,
-            };
+            let new_tip = Self::construct_empty_frame(&self.cfg);
 
             self.ring.push_front(mem::replace(&mut self.tip, new_tip));
             self.tip_len = 0;
@@ -103,7 +100,7 @@ impl Filter {
             .any(|frame| frame.inner_filter.contains(&key));
 
         let insert_res = self.tip.inner_filter.insert(key);
-        self.tip.youngest = cmp::min(timestamp, self.tip.youngest);
+        self.tip.youngest = cmp::max(timestamp, self.tip.youngest);
 
         // Avoid increasing len if the tip already had this key.
         // Note that we can't do this optimization based on the inner filters in the ring
@@ -124,6 +121,14 @@ impl Filter {
                 self.cfg.num_inner_filters.get(),
                 self.cfg.num_records.get(),
             )
+    }
+
+    /// consturct an empty frame using the given config
+    fn construct_empty_frame(cfg: &FilterConfig) -> Frame {
+        Frame {
+            inner_filter: Self::construct_inner_filter(cfg),
+            youngest: i64::MIN,
+        }
     }
 
     /// Constructs an inner filter with given config
