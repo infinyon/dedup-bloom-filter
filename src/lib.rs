@@ -15,7 +15,7 @@ use once_cell::sync::OnceCell;
 mod filter;
 
 use filter::Filter;
-pub use filter::{FilterConfigKind, FilterConfig};
+pub use filter::{FilterConfig, FilterConfigKind};
 
 static FILTER: OnceCell<Mutex<Filter>> = OnceCell::new();
 
@@ -35,7 +35,10 @@ pub fn filter(record: &Record) -> Result<bool> {
         .lock()
         .map_err(|e| eyre!("lock poisioned {e}"))?;
 
-    Ok(filter.insert(key.as_ref().to_vec()))
+    let key = key.as_ref().to_vec();
+    let timestamp = get_absolute_timestamp_of_record(record);
+
+    Ok(filter.insert(key, timestamp))
 }
 
 /// simply insert each record into the filter
@@ -47,7 +50,10 @@ pub fn look_back(record: &Record) -> Result<()> {
         .lock()
         .map_err(|e| eyre!("lock poisioned {e}"))?;
     if let Some(key) = &record.key {
-        filter.insert(key.as_ref().to_vec());
+        let key = key.as_ref().to_vec();
+        let timestamp = get_absolute_timestamp_of_record(record);
+
+        filter.insert(key, timestamp);
     }
     Ok(())
 }
@@ -67,4 +73,13 @@ fn init(params: SmartModuleExtraParams) -> Result<()> {
         .map_err(|_| eyre!("unable to set filter"))?;
 
     Ok(())
+}
+
+/// Get the absolute timestamp of a record.
+///
+/// This isn't implemented properly due to current limitations.
+///
+/// TODO: fix this when the real absolute timestamp is available.
+fn get_absolute_timestamp_of_record(record: &Record) -> i64 {
+    record.get_header().get_offset_delta()
 }

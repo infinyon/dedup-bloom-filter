@@ -1,4 +1,4 @@
-use std::num::NonZeroUsize;
+use std::num::{NonZeroI64, NonZeroUsize};
 
 use serde::{Deserialize, Serialize};
 
@@ -20,7 +20,12 @@ pub struct FilterConfig {
     /// If you don't know what to use, you probably want HashMap
     pub kind: FilterConfigKind,
     /// The minimum number of records this filter will remember.
+    ///
+    /// Defaults to 4096.
+    #[serde(default = "default_num_records")]
     pub num_records: NonZeroUsize,
+    /// The minimum amount of time in milliseconds this filter will remember a record for.
+    pub age: Option<NonZeroI64>,
     /// Number of inner filters. At most `num_inner_filters` + 1 number of inner filters will be allocated.
     ///
     /// Defaults to 8.
@@ -34,6 +39,10 @@ pub struct FilterConfig {
 
 fn default_num_inner_filters() -> NonZeroUsize {
     NonZeroUsize::new(8).unwrap()
+}
+
+fn default_num_records() -> NonZeroUsize {
+    NonZeroUsize::new(4096).unwrap()
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
