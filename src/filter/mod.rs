@@ -5,7 +5,6 @@ mod bloom_filter;
 mod btreeset;
 mod config;
 mod hashset;
-mod zero_filter;
 
 pub use config::{FilterConfig, FilterConfigKind};
 
@@ -80,19 +79,20 @@ impl Filter {
                 // check if we have a minimum age constraint.
                 // if we have a minimum age constaint, check if we can drop the extra frames.
                 if let Some(minimum_age) = self.cfg.age {
+                    let mut to_remove = Vec::new();
                     let num_extra_filters = self.ring.len() - self.cfg.num_inner_filters.get();
-                    for frame in self.ring.iter_mut().take(num_extra_filters) {
+                    for (i, frame) in self.ring.iter().take(num_extra_filters).enumerate() {
                         if (frame.youngest < timestamp)
                             && ((timestamp - frame.youngest) > minimum_age.get())
                         {
-                            // "drop" this filter in order to save memory.
-                            // We don't need it anymore since it is out of the num_records range
-                            // and older than the required age
-                            let mut filter =
-                                mem::replace(frame, Self::construct_zero_frame()).inner_filter;
-                            filter.reset();
-                            self.unused.try_push(filter).ok();
+                            to_remove.push(i);
                         }
+                    }
+
+                    for i in to_remove {
+                        let mut filter = self.ring.remove(i).unwrap().inner_filter;
+                        filter.reset();
+                        self.unused.try_push(filter).ok();
                     }
                 } else {
                     // We try to drop a single inner filter, we can't have multiple droppable filters at once
@@ -151,14 +151,6 @@ impl Filter {
 
         Frame {
             inner_filter,
-            youngest: i64::MIN,
-        }
-    }
-
-    /// construct a zero_allocation/useless frame
-    fn construct_zero_frame() -> Frame {
-        Frame {
-            inner_filter: Box::new(zero_filter::ZeroFilter),
             youngest: i64::MIN,
         }
     }
