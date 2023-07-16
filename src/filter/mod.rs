@@ -1,3 +1,4 @@
+use arrayvec::ArrayVec;
 use std::{cmp, collections::VecDeque, mem};
 
 mod bloom_filter;
@@ -16,6 +17,9 @@ trait InnerFilter: Send + Sync {
 
     /// Check if the filter contains a key
     fn contains(&self, key: &[u8]) -> bool;
+
+    /// Reset the filter, don't free memory if possible
+    fn reset(&mut self);
 }
 
 /// A frame represents a portion of the overall filter's memory
@@ -40,18 +44,25 @@ pub struct Filter {
     // This represents how many unique records are in the tip inner filter currently.
     tip_len: usize,
     cfg: FilterConfig,
+    // Stack of unused inner filters
+    // this is used to avoid allocation and freeing memory as much as possible
+    unused: ArrayVec<Box<dyn InnerFilter>, 4>,
 }
 
 impl Filter {
     /// Create an empty filter using the configuration
     pub fn new(cfg: FilterConfig) -> Self {
-        let tip = Self::construct_empty_frame(&cfg);
+        let tip = Frame {
+            inner_filter: Self::construct_inner_filter(&cfg),
+            youngest: i64::MIN,
+        };
 
         Self {
             ring: VecDeque::new(),
             tip,
             tip_len: 0,
             cfg,
+            unused: ArrayVec::new(),
         }
     }
 
@@ -66,14 +77,8 @@ impl Filter {
             // So we will drop old filters only when we have num_records + INNER_FILTER_SIZE
             // number of records, which will ensure we don't drop any necessary data.
             if self.ring.len() >= self.cfg.num_inner_filters.get() {
-                // Note about self.ring.pop_back():
-                // This drops memory as well, ideally we would want to re-use this memory
-                // in order to avoid calling the allocator, because calling the allocator
-                // might result in spikes in the processing time of records
-
                 // check if we have a minimum age constraint.
                 // if we have a minimum age constaint, check if we can drop the extra frames.
-                // We don't know for sure if this is the oldest frame since the records my be coming out of order??.
                 if let Some(minimum_age) = self.cfg.age {
                     let num_extra_filters = self.ring.len() - self.cfg.num_inner_filters.get();
                     for frame in self.ring.iter_mut().take(num_extra_filters) {
@@ -83,17 +88,26 @@ impl Filter {
                             // "drop" this filter in order to save memory.
                             // We don't need it anymore since it is out of the num_records range
                             // and older than the required age
-                            let _ = mem::replace(frame, Self::construct_zero_frame());
+                            let mut filter =
+                                mem::replace(frame, Self::construct_zero_frame()).inner_filter;
+                            filter.reset();
+                            self.unused.try_push(filter).ok();
                         }
                     }
                 } else {
-                    self.ring.pop_back();
+                    // We try to drop a single inner filter, we can't have multiple droppable filters at once
+                    // Since we don't have a age constraint
+                    if let Some(frame) = self.ring.pop_front() {
+                        let mut filter = frame.inner_filter;
+                        filter.reset();
+                        self.unused.try_push(filter).ok();
+                    }
                 }
             }
 
-            let new_tip = Self::construct_empty_frame(&self.cfg);
+            let new_tip = self.construct_empty_frame();
 
-            self.ring.push_front(mem::replace(&mut self.tip, new_tip));
+            self.ring.push_back(mem::replace(&mut self.tip, new_tip));
             self.tip_len = 0;
         }
 
@@ -127,9 +141,16 @@ impl Filter {
     }
 
     /// consturct an empty frame using the given config
-    fn construct_empty_frame(cfg: &FilterConfig) -> Frame {
+    ///
+    /// try to get it from the unused filters if possible
+    fn construct_empty_frame(&mut self) -> Frame {
+        let inner_filter = self
+            .unused
+            .pop()
+            .unwrap_or_else(|| Self::construct_inner_filter(&self.cfg));
+
         Frame {
-            inner_filter: Self::construct_inner_filter(cfg),
+            inner_filter,
             youngest: i64::MIN,
         }
     }

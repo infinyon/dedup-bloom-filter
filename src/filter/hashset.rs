@@ -23,4 +23,8 @@ impl InnerFilter for HashSet {
     fn contains(&self, key: &[u8]) -> bool {
         self.0.contains(key)
     }
+
+    fn reset(&mut self) {
+        self.0.clear()
+    }
 }

@@ -19,4 +19,8 @@ impl InnerFilter for BloomFilter {
     fn contains(&self, key: &[u8]) -> bool {
         self.0.contains_hash(xxh3_64(key))
     }
+
+    fn reset(&mut self) {
+        self.0.reset()
+    }
 }
