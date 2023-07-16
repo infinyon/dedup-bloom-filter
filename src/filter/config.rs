@@ -26,13 +26,14 @@ pub struct FilterConfig {
     pub num_records: NonZeroUsize,
     /// The minimum amount of time in milliseconds this filter will remember a record for.
     pub age: Option<NonZeroI64>,
-    /// Number of inner filters. At most `num_inner_filters` + 1 number of inner filters will be allocated.
+    /// Number of inner filters. At most `num_inner_filters` + 1 number of inner filters will be allocated unless
+    /// it conflicts with the `age` constraint.
     ///
     /// Defaults to 8.
     ///
     /// This can be configured to adjust the execution_time/memory_usage tradeoff
-    /// At most a single extra inner filter will be allocated.
-    /// So for a value of 8 we will have a 12.5% memory usage overhead and a 8x execution time overhead.
+    /// So for a value of 8 we will have a 12.5% memory usage overhead and a 8x execution time overhead unless
+    /// `age` constaint makes us allocate more inner filters than this, in that case we will have more overhead.
     #[serde(default = "default_num_inner_filters")]
     pub num_inner_filters: NonZeroUsize,
 }

@@ -45,8 +45,8 @@ pub struct Filter {
     tip_len: usize,
     cfg: FilterConfig,
     // Stack of unused inner filters
-    // this is used to avoid allocation and freeing memory as much as possible
-    unused: ArrayVec<Box<dyn InnerFilter>, 4>,
+    // this is used to avoid allocation and freeing of memory as much as possible
+    unused: ArrayVec<Box<dyn InnerFilter>, 2>,
 }
 
 impl Filter {
@@ -96,7 +96,7 @@ impl Filter {
                     }
                 } else {
                     // We try to drop a single inner filter, we can't have multiple droppable filters at once
-                    // Since we don't have a age constraint
+                    // Since we don't have an age constraint
                     if let Some(frame) = self.ring.pop_front() {
                         let mut filter = frame.inner_filter;
                         filter.reset();
