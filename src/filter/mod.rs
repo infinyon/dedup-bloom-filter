@@ -4,6 +4,7 @@ mod bloom_filter;
 mod btreeset;
 mod config;
 mod hashset;
+mod zero_filter;
 
 pub use config::{FilterConfig, FilterConfigKind};
 
@@ -64,23 +65,25 @@ impl Filter {
             // We should have a maximum of NUM_INNER_FILTERS plus we have the tip.
             // So we will drop old filters only when we have num_records + INNER_FILTER_SIZE
             // number of records, which will ensure we don't drop any necessary data.
-            if self.ring.len() == self.cfg.num_inner_filters.get() {
+            if self.ring.len() >= self.cfg.num_inner_filters.get() {
                 // Note about self.ring.pop_back():
                 // This drops memory as well, ideally we would want to re-use this memory
                 // in order to avoid calling the allocator, because calling the allocator
                 // might result in spikes in the processing time of records
 
                 // check if we have a minimum age constraint.
-                // if we have a minimum age constaint, check if we can drop the "oldest" frame.
+                // if we have a minimum age constaint, check if we can drop the extra frames.
                 // We don't know for sure if this is the oldest frame since the records my be coming out of order??.
                 if let Some(minimum_age) = self.cfg.age {
-                    if let Some(frame) = self.ring.back() {
-                        // We are sure that we can't get records from the future so we can check if the current timestamp
-                        // is far enough to the youngest of the frame
+                    let num_extra_filters = self.ring.len() - self.cfg.num_inner_filters.get();
+                    for frame in self.ring.iter_mut().take(num_extra_filters) {
                         if (frame.youngest < timestamp)
                             && ((timestamp - frame.youngest) > minimum_age.get())
                         {
-                            self.ring.pop_back();
+                            // "drop" this filter in order to save memory.
+                            // We don't need it anymore since it is out of the num_records range
+                            // and older than the required age
+                            let _ = mem::replace(frame, Self::construct_zero_frame());
                         }
                     }
                 } else {
@@ -127,6 +130,14 @@ impl Filter {
     fn construct_empty_frame(cfg: &FilterConfig) -> Frame {
         Frame {
             inner_filter: Self::construct_inner_filter(cfg),
+            youngest: i64::MIN,
+        }
+    }
+
+    /// construct a zero_allocation/useless frame
+    fn construct_zero_frame() -> Frame {
+        Frame {
+            inner_filter: Box::new(zero_filter::ZeroFilter),
             youngest: i64::MIN,
         }
     }
