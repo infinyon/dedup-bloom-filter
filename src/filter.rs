@@ -68,13 +68,13 @@ impl Filter {
         // Update latest timestamp
         self.youngest = cmp::max(timestamp, self.youngest);
 
-        self.remove_extra_frames();
-
         if self.tip.inner_filter.len() >= self.cfg.frame_capacity() {
             // Sift the tip into frames and create a new tip
             let frozen_frame = mem::replace(&mut self.tip, Frame::new()).into_phf();
             self.frames.push_back(frozen_frame);
         }
+
+        self.remove_extra_frames();
 
         let found = self
             .frames
@@ -110,7 +110,7 @@ impl Filter {
 
     /// Checks if we have extra frames and removes them.
     fn remove_extra_frames(&mut self) {
-        if self.frames.len() >= self.cfg.num_frames.get() {
+        if self.frames.len() > self.cfg.num_frames.get() {
             // check if we have a minimum age constraint.
             // if we have a minimum age constaint, check if we can drop the extra frames.
             if let Some(minimum_age) = self.cfg.age {
