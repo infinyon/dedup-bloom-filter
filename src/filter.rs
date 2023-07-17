@@ -47,6 +47,8 @@ pub struct Filter {
     // This represents how many unique records are in the tip inner filter currently.
     tip_len: usize,
     cfg: FilterConfig,
+    // Youngest timestamp encountered so far
+    youngest: i64,
 }
 
 impl Filter {
@@ -57,6 +59,7 @@ impl Filter {
             tip: Frame::new(),
             tip_len: 0,
             cfg,
+            youngest: i64::MIN,
         }
     }
 
@@ -64,6 +67,9 @@ impl Filter {
     ///
     /// If the filter did not previously contain this value, true is returned.
     pub fn insert(&mut self, key: Vec<u8>, timestamp: i64) -> bool {
+        // Update latest timestamp
+        self.youngest = cmp::max(timestamp, self.youngest);
+
         // Check if tip has expired and move it into the ring if it has
         if self.tip_len >= self.cfg.frame_capacity() {
             // Check if we have any extra frames and drop them
@@ -74,8 +80,8 @@ impl Filter {
                     let mut to_remove = Vec::new();
                     let num_extra_frames = self.frames.len() - self.cfg.num_frames.get();
                     for (i, frame) in self.frames.iter().take(num_extra_frames).enumerate() {
-                        if (frame.youngest < timestamp)
-                            && ((timestamp - frame.youngest) > minimum_age.get())
+                        if (frame.youngest < self.youngest)
+                            && ((self.youngest - frame.youngest) > minimum_age.get())
                         {
                             to_remove.push(i);
                         }
