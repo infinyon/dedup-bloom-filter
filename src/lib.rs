@@ -1,9 +1,8 @@
 #![deny(missing_docs)]
-#![cfg_attr(test, deny(rust_2018_idioms))]
 
 //! # Fluvio Deduplication Smartmodule
 //!
-//! Implements a configurable deterministic/probabilistic filter smartmodule to use for deduplication
+//! Implements a configurable filter smartmodule to use for deduplication
 
 use std::sync::Mutex;
 
@@ -12,17 +11,18 @@ use fluvio_smartmodule::{
 };
 use once_cell::sync::OnceCell;
 
+mod config;
 mod filter;
 
-use filter::Filter;
-pub use filter::{FilterConfig, FilterConfigKind};
+pub use config::FilterConfig;
+pub use filter::Filter;
 
 static FILTER: OnceCell<Mutex<Filter>> = OnceCell::new();
 
 #[smartmodule(filter)]
 /// Try to get the uniqueness key of the record.
 /// If there is no key, we assume the record is unique.
-pub fn filter(record: &Record) -> Result<bool> {
+fn filter(record: &Record) -> Result<bool> {
     let key = if let Some(key) = &record.key {
         key
     } else {
@@ -43,7 +43,7 @@ pub fn filter(record: &Record) -> Result<bool> {
 
 /// simply insert each record into the filter
 #[smartmodule(look_back)]
-pub fn look_back(record: &Record) -> Result<()> {
+fn look_back(record: &Record) -> Result<()> {
     let mut filter = FILTER
         .get()
         .ok_or_else(|| eyre!("uninitialized filter"))?
