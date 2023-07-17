@@ -44,11 +44,9 @@ pub struct Filter {
     // things like ring.front().unwrap().
     // This verifies (at compile time) that we at least have one inner filter at all times.
     tip: Frame<BTreeSet>,
-    // This represents how many unique records are in the tip inner filter currently.
-    tip_len: usize,
-    cfg: FilterConfig,
     // Youngest timestamp encountered so far
     youngest: i64,
+    cfg: FilterConfig,
 }
 
 impl Filter {
@@ -57,65 +55,64 @@ impl Filter {
         Self {
             frames: VecDeque::new(),
             tip: Frame::new(),
-            tip_len: 0,
-            cfg,
             youngest: i64::MIN,
+            cfg,
         }
     }
 
     /// Insert key into the filter.
     ///
     /// If the filter did not previously contain this value, true is returned.
-    pub fn insert(&mut self, key: Vec<u8>, timestamp: i64) -> bool {
+    pub fn insert(&mut self, key: &[u8], timestamp: i64) -> bool {
         // Update latest timestamp
         self.youngest = cmp::max(timestamp, self.youngest);
 
-        // Check if tip has expired and move it into the ring if it has
-        if self.tip_len >= self.cfg.frame_capacity() {
-            // Check if we have any extra frames and drop them
-            if self.frames.len() >= self.cfg.num_frames.get() {
-                // check if we have a minimum age constraint.
-                // if we have a minimum age constaint, check if we can drop the extra frames.
-                if let Some(minimum_age) = self.cfg.age {
-                    let mut to_remove = Vec::new();
-                    let num_extra_frames = self.frames.len() - self.cfg.num_frames.get();
-                    for (i, frame) in self.frames.iter().take(num_extra_frames).enumerate() {
-                        if (frame.youngest < self.youngest)
-                            && ((self.youngest - frame.youngest) > minimum_age.get())
-                        {
-                            to_remove.push(i);
-                        }
-                    }
-
-                    for i in to_remove {
-                        self.frames.remove(i);
-                    }
-                } else {
-                    // We try to drop a single inner filter, we can't have multiple droppable filters at once
-                    // Since we don't have an age constraint
-                    self.frames.pop_front();
-                }
-            }
-
-            // Sift the tip into frames and create a new tip
-            let frozen_frame = mem::replace(&mut self.tip, Frame::new()).into_phf();
-            self.frames.push_back(frozen_frame);
-            self.tip_len = 0;
+        if self.tip.inner_filter.len() >= self.cfg.frame_capacity() {
+            self.cleanup();
         }
 
         let found = self
             .frames
             .iter()
-            .any(|frame| frame.inner_filter.get(&key).is_some());
+            .any(|frame| frame.inner_filter.get(key).is_some());
 
-        let insert_res = self.tip.inner_filter.insert(key);
+        let found_at_tip = self.tip.inner_filter.contains(key);
         self.tip.youngest = cmp::max(timestamp, self.tip.youngest);
-
-        // Avoid increasing len if the tip already had this key.
-        if insert_res {
-            self.tip_len += 1;
+        if !found_at_tip {
+            self.tip.inner_filter.insert(key.to_owned());
         }
 
-        insert_res && !found
+        found_at_tip && !found
+    }
+
+    fn cleanup(&mut self) {
+        // Check if we have any extra frames and drop them
+        if self.frames.len() >= self.cfg.num_frames.get() {
+            // check if we have a minimum age constraint.
+            // if we have a minimum age constaint, check if we can drop the extra frames.
+            if let Some(minimum_age) = self.cfg.age {
+                let mut to_remove = Vec::new();
+                let num_extra_frames = self.frames.len() - self.cfg.num_frames.get();
+                for (i, frame) in self.frames.iter().take(num_extra_frames).enumerate() {
+                    if (frame.youngest < self.youngest)
+                        && ((self.youngest - frame.youngest) > minimum_age.get())
+                    {
+                        to_remove.push(i);
+                    }
+                }
+
+                for i in to_remove {
+                    self.frames.remove(i);
+                }
+            } else {
+                // We try to drop a single inner filter, we can't have multiple droppable filters at once
+                // Since we don't have an age constraint
+                self.frames.pop_front();
+            }
+        }
+
+        // Sift the tip into frames and create a new tip
+        let frozen_frame = mem::replace(&mut self.tip, Frame::new()).into_phf();
+        self.frames.push_back(frozen_frame);
     }
 }

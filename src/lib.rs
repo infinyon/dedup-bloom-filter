@@ -35,10 +35,9 @@ fn filter(record: &Record) -> Result<bool> {
         .lock()
         .map_err(|e| eyre!("lock poisioned {e}"))?;
 
-    let key = key.as_ref().to_vec();
     let timestamp = get_absolute_timestamp_of_record(record);
 
-    Ok(filter.insert(key, timestamp))
+    Ok(filter.insert(key.as_ref(), timestamp))
 }
 
 /// simply insert each record into the filter
@@ -50,10 +49,8 @@ fn look_back(record: &Record) -> Result<()> {
         .lock()
         .map_err(|e| eyre!("lock poisioned {e}"))?;
     if let Some(key) = &record.key {
-        let key = key.as_ref().to_vec();
         let timestamp = get_absolute_timestamp_of_record(record);
-
-        filter.insert(key, timestamp);
+        filter.insert(key.as_ref(), timestamp);
     }
     Ok(())
 }
