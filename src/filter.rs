@@ -1,4 +1,5 @@
 use std::collections::{BTreeSet as StdBTreeSet, VecDeque};
+use std::num::NonZeroU32;
 use std::{cmp, mem};
 
 use boomphf::hashmap::BoomHashMap;
@@ -67,8 +68,12 @@ impl Filter {
         // Update latest timestamp
         self.youngest = cmp::max(timestamp, self.youngest);
 
+        self.remove_extra_frames();
+
         if self.tip.inner_filter.len() >= self.cfg.frame_capacity() {
-            self.cleanup();
+            // Sift the tip into frames and create a new tip
+            let frozen_frame = mem::replace(&mut self.tip, Frame::new()).into_phf();
+            self.frames.push_back(frozen_frame);
         }
 
         let found = self
@@ -85,34 +90,36 @@ impl Filter {
         found_at_tip && !found
     }
 
-    fn cleanup(&mut self) {
-        // Check if we have any extra frames and drop them
+    fn remove_extra_frames_with_age(&mut self, minimum_age: NonZeroU32) {
+        let mut to_remove = Vec::new();
+
+        let num_extra_frames = self.frames.len() - self.cfg.num_frames.get();
+
+        for (i, frame) in self.frames.iter().take(num_extra_frames).enumerate() {
+            if (frame.youngest < self.youngest)
+                && ((self.youngest - frame.youngest) > i64::from(minimum_age.get()))
+            {
+                to_remove.push(i);
+            }
+        }
+
+        for i in to_remove {
+            self.frames.remove(i);
+        }
+    }
+
+    /// Checks if we have extra frames and removes them.
+    fn remove_extra_frames(&mut self) {
         if self.frames.len() >= self.cfg.num_frames.get() {
             // check if we have a minimum age constraint.
             // if we have a minimum age constaint, check if we can drop the extra frames.
             if let Some(minimum_age) = self.cfg.age {
-                let mut to_remove = Vec::new();
-                let num_extra_frames = self.frames.len() - self.cfg.num_frames.get();
-                for (i, frame) in self.frames.iter().take(num_extra_frames).enumerate() {
-                    if (frame.youngest < self.youngest)
-                        && ((self.youngest - frame.youngest) > minimum_age.get())
-                    {
-                        to_remove.push(i);
-                    }
-                }
-
-                for i in to_remove {
-                    self.frames.remove(i);
-                }
+                self.remove_extra_frames_with_age(minimum_age);
             } else {
-                // We try to drop a single inner filter, we can't have multiple droppable filters at once
+                // We drop a single inner filter, we can't have multiple droppable filters at once
                 // Since we don't have an age constraint
                 self.frames.pop_front();
             }
         }
-
-        // Sift the tip into frames and create a new tip
-        let frozen_frame = mem::replace(&mut self.tip, Frame::new()).into_phf();
-        self.frames.push_back(frozen_frame);
     }
 }

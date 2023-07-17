@@ -1,4 +1,4 @@
-use std::num::{NonZeroI64, NonZeroUsize};
+use std::num::{NonZeroU32, NonZeroUsize};
 
 use serde::{Deserialize, Serialize};
 
@@ -12,7 +12,7 @@ pub struct FilterConfig {
     #[serde(default = "default_num_records")]
     pub num_records: NonZeroUsize,
     /// The minimum amount of time in milliseconds this filter will remember a record for.
-    pub age: Option<NonZeroI64>,
+    pub age: Option<NonZeroU32>,
     /// Number of frames. At most `num_frames + 1` frames will be allocated unless
     /// it conflicts with the `age` constraint.
     ///
