@@ -90,6 +90,21 @@ impl Filter {
         found_at_tip && !found
     }
 
+    /// Checks if we have extra frames and removes them.
+    fn remove_extra_frames(&mut self) {
+        if self.frames.len() > self.cfg.num_frames.get() {
+            // check if we have a minimum age constraint.
+            // if we have a minimum age constaint, check if we can drop the extra frames.
+            if let Some(minimum_age) = self.cfg.age {
+                self.remove_extra_frames_with_age(minimum_age);
+            } else {
+                // We drop a single inner filter, we can't have multiple droppable filters at once
+                // Since we don't have an age constraint
+                self.frames.pop_front();
+            }
+        }
+    }
+
     fn remove_extra_frames_with_age(&mut self, minimum_age: NonZeroU32) {
         let mut to_remove = Vec::new();
 
@@ -105,21 +120,6 @@ impl Filter {
 
         for i in to_remove {
             self.frames.remove(i);
-        }
-    }
-
-    /// Checks if we have extra frames and removes them.
-    fn remove_extra_frames(&mut self) {
-        if self.frames.len() > self.cfg.num_frames.get() {
-            // check if we have a minimum age constraint.
-            // if we have a minimum age constaint, check if we can drop the extra frames.
-            if let Some(minimum_age) = self.cfg.age {
-                self.remove_extra_frames_with_age(minimum_age);
-            } else {
-                // We drop a single inner filter, we can't have multiple droppable filters at once
-                // Since we don't have an age constraint
-                self.frames.pop_front();
-            }
         }
     }
 }
