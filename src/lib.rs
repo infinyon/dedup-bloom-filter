@@ -5,7 +5,7 @@
 //! Implements a configurable filter smartmodule to use for deduplication
 
 use std::{
-    num::{NonZeroU32, NonZeroUsize},
+    num::{NonZeroU128, NonZeroU64},
     sync::Mutex,
 };
 
@@ -55,15 +55,15 @@ fn init(params: SmartModuleExtraParams) -> Result<()> {
         .parse()
         .map_err(|e| eyre!("failed to parse 'num_records': {}", e))?;
     let num_records =
-        NonZeroUsize::new(num_records).ok_or_else(|| eyre!("'num_records' can't be zero"))?;
+        NonZeroU64::new(num_records).ok_or_else(|| eyre!("'num_records' can't be zero"))?;
 
     let age = params
         .get("age")
         .map(|age| {
-            let age: u32 = age
+            let age: u128 = age
                 .parse()
                 .map_err(|e| eyre!("failed to parse 'age': {}", e))?;
-            let age = NonZeroU32::new(age).ok_or_else(|| eyre!("'age' can't be zero"))?;
+            let age = NonZeroU128::new(age).ok_or_else(|| eyre!("'age' can't be zero"))?;
             Ok::<_, Error>(age)
         })
         .transpose()?;
@@ -75,7 +75,7 @@ fn init(params: SmartModuleExtraParams) -> Result<()> {
         .parse()
         .map_err(|e| eyre!("failed to parse 'num_frames': {}", e))?;
     let num_frames =
-        NonZeroUsize::new(num_frames).ok_or_else(|| eyre!("'num_frames' can't be zero"))?;
+        NonZeroU64::new(num_frames).ok_or_else(|| eyre!("'num_frames' can't be zero"))?;
 
     let filter_config = FilterConfig {
         num_records,
