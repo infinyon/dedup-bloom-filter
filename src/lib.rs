@@ -6,6 +6,7 @@
 
 use std::{
     num::{NonZeroU128, NonZeroU64},
+    ops::DerefMut,
     sync::Mutex,
 };
 
@@ -24,22 +25,14 @@ static FILTER: OnceCell<Mutex<Filter>> = OnceCell::new();
 
 #[smartmodule(filter)]
 fn filter(record: &Record) -> Result<bool> {
-    let mut filter = FILTER
-        .get()
-        .ok_or_else(|| eyre!("uninitialized filter"))?
-        .lock()
-        .map_err(|e| eyre!("lock poisioned {e}"))?;
+    let mut filter = get_filter()?;
 
     Ok(filter.insert_record(record))
 }
 
 #[smartmodule(look_back)]
 fn look_back(record: &Record) -> Result<()> {
-    let mut filter = FILTER
-        .get()
-        .ok_or_else(|| eyre!("uninitialized filter"))?
-        .lock()
-        .map_err(|e| eyre!("lock poisioned {e}"))?;
+    let mut filter = get_filter()?;
 
     filter.insert_record(record);
 
@@ -90,4 +83,12 @@ fn init(params: SmartModuleExtraParams) -> Result<()> {
         .map_err(|_| eyre!("unable to set filter"))?;
 
     Ok(())
+}
+
+fn get_filter() -> Result<impl DerefMut<Target = Filter>> {
+    FILTER
+        .get()
+        .ok_or_else(|| eyre!("uninitialized filter"))?
+        .lock()
+        .map_err(|e| eyre!("lock poisioned {e}"))
 }
