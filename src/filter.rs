@@ -3,6 +3,7 @@ use std::num::NonZeroU32;
 use std::{cmp, mem};
 
 use boomphf::hashmap::BoomHashMap;
+use fluvio_smartmodule::Record;
 
 use crate::config::FilterConfig;
 
@@ -61,10 +62,33 @@ impl Filter {
         }
     }
 
+    /// Insert a record into the filter
+    ///
+    /// If the filter did not previously contain this record, true is returned.
+    pub fn insert_record(&mut self, record: &Record) -> bool {
+        /// Get the absolute timestamp of a record.
+        ///
+        /// This isn't implemented properly due to current limitations.
+        ///
+        /// TODO: fix this when the real absolute timestamp is available.
+        fn get_absolute_timestamp_of_record(record: &Record) -> i64 {
+            record.get_header().get_offset_delta()
+        }
+
+        let timestamp = get_absolute_timestamp_of_record(record);
+        let key = match &record.key {
+            Some(key) => key,
+            // We assume the record is unique if it doesn't have a key
+            None => return true,
+        };
+
+        self.insert(key.as_ref(), timestamp)
+    }
+
     /// Insert key into the filter.
     ///
     /// If the filter did not previously contain this value, true is returned.
-    pub fn insert(&mut self, key: &[u8], timestamp: i64) -> bool {
+    fn insert(&mut self, key: &[u8], timestamp: i64) -> bool {
         // Update latest timestamp
         self.youngest = cmp::max(timestamp, self.youngest);
 

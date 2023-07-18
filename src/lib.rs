@@ -24,23 +24,13 @@ static FILTER: OnceCell<Mutex<Filter>> = OnceCell::new();
 
 #[smartmodule(filter)]
 fn filter(record: &Record) -> Result<bool> {
-    // Try to get the key of the record.
-    // If there is no key, we assume the record is unique.
-    let key = if let Some(key) = &record.key {
-        key
-    } else {
-        return Ok(true);
-    };
-
     let mut filter = FILTER
         .get()
         .ok_or_else(|| eyre!("uninitialized filter"))?
         .lock()
         .map_err(|e| eyre!("lock poisioned {e}"))?;
 
-    let timestamp = get_absolute_timestamp_of_record(record);
-
-    Ok(filter.insert(key.as_ref(), timestamp))
+    Ok(filter.insert_record(record))
 }
 
 #[smartmodule(look_back)]
@@ -51,11 +41,7 @@ fn look_back(record: &Record) -> Result<()> {
         .lock()
         .map_err(|e| eyre!("lock poisioned {e}"))?;
 
-    // simply insert the record into the filter
-    if let Some(key) = &record.key {
-        let timestamp = get_absolute_timestamp_of_record(record);
-        filter.insert(key.as_ref(), timestamp);
-    }
+    filter.insert_record(record);
 
     Ok(())
 }
@@ -104,13 +90,4 @@ fn init(params: SmartModuleExtraParams) -> Result<()> {
         .map_err(|_| eyre!("unable to set filter"))?;
 
     Ok(())
-}
-
-/// Get the absolute timestamp of a record.
-///
-/// This isn't implemented properly due to current limitations.
-///
-/// TODO: fix this when the real absolute timestamp is available.
-fn get_absolute_timestamp_of_record(record: &Record) -> i64 {
-    record.get_header().get_offset_delta()
 }
