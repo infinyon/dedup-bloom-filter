@@ -1,15 +1,11 @@
 use std::num::{NonZeroU32, NonZeroUsize};
 
-use serde::{Deserialize, Serialize};
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy)]
 /// Configuration for the deduplication filter
 pub struct FilterConfig {
     /// The minimum number of records this filter will remember.
     ///
     /// Defaults to 4096.
-    #[serde(default = "default_num_records")]
     pub num_records: NonZeroUsize,
     /// The minimum amount of time in milliseconds this filter will remember a record for.
     pub age: Option<NonZeroU32>,
@@ -21,16 +17,7 @@ pub struct FilterConfig {
     /// This can be configured to adjust the execution_time/memory_usage tradeoff
     /// So for a value of 8 we will have a 12.5% memory usage overhead and a 8x execution time overhead unless
     /// `age` constaint makes us allocate more inner filters than this, in that case we will have more overhead.
-    #[serde(default = "default_num_frames")]
     pub num_frames: NonZeroUsize,
-}
-
-fn default_num_frames() -> NonZeroUsize {
-    NonZeroUsize::new(8).unwrap()
-}
-
-fn default_num_records() -> NonZeroUsize {
-    NonZeroUsize::new(4096).unwrap()
 }
 
 impl FilterConfig {
