@@ -4,15 +4,11 @@ use std::num::{NonZeroI64, NonZeroUsize};
 /// Configuration for the deduplication filter
 pub struct FilterConfig {
     /// The minimum number of records this filter will remember.
-    ///
-    /// Defaults to 4096.
     pub num_records: NonZeroUsize,
     /// The minimum amount of time in milliseconds this filter will remember a record for.
     pub age: Option<NonZeroI64>,
     /// Number of frames. At most `num_frames + 1` frames will be allocated unless
     /// it conflicts with the `age` constraint.
-    ///
-    /// Defaults to 8.
     ///
     /// This can be configured to adjust the execution_time/memory_usage tradeoff
     /// So for a value of 8 we will have a 12.5% memory usage overhead and a 8x execution time overhead unless
