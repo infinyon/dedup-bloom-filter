@@ -14,15 +14,15 @@ type BTreeSet = StdBTreeSet<Vec<u8>>;
 /// It has an inner filter and a youngest timestamp marker
 struct Frame<F> {
     inner_filter: F,
-    /// Timestamp of the youngest record inside this filter
-    youngest: i64,
+    /// Timestamp of the latest record inside this filter
+    latest_timestamp: i64,
 }
 
 impl Frame<BTreeSet> {
     fn new() -> Frame<BTreeSet> {
         Frame {
             inner_filter: BTreeSet::new(),
-            youngest: i64::MIN,
+            latest_timestamp: i64::MIN,
         }
     }
 
@@ -33,7 +33,7 @@ impl Frame<BTreeSet> {
 
         Frame {
             inner_filter: PerfectHashSet::new(keys, values),
-            youngest: self.youngest,
+            latest_timestamp: self.latest_timestamp,
         }
     }
 }
@@ -46,8 +46,8 @@ pub struct Filter {
     // things like ring.front().unwrap().
     // This verifies (at compile time) that we at least have one inner filter at all times.
     tip: Frame<BTreeSet>,
-    // Youngest timestamp encountered so far
-    youngest: i64,
+    // latest timestamp encountered so far
+    latest_timestamp: i64,
     cfg: FilterConfig,
 }
 
@@ -57,7 +57,7 @@ impl Filter {
         Self {
             frames: VecDeque::new(),
             tip: Frame::new(),
-            youngest: i64::MIN,
+            latest_timestamp: i64::MIN,
             cfg,
         }
     }
@@ -90,7 +90,7 @@ impl Filter {
     /// If the filter did not previously contain this value, true is returned.
     fn insert(&mut self, key: &[u8], timestamp: i64) -> bool {
         // Update latest timestamp
-        self.youngest = cmp::max(timestamp, self.youngest);
+        self.latest_timestamp = cmp::max(timestamp, self.latest_timestamp);
 
         if self.tip.inner_filter.len() >= self.cfg.frame_capacity() {
             // Sift the tip into frames and create a new tip
@@ -106,7 +106,7 @@ impl Filter {
             .any(|frame| frame.inner_filter.get(key).is_some());
 
         let found_at_tip = self.tip.inner_filter.contains(key);
-        self.tip.youngest = cmp::max(timestamp, self.tip.youngest);
+        self.tip.latest_timestamp = cmp::max(timestamp, self.tip.latest_timestamp);
         if !found_at_tip {
             self.tip.inner_filter.insert(key.to_owned());
         }
@@ -135,8 +135,8 @@ impl Filter {
         let num_extra_frames = self.frames.len() - self.cfg.num_frames.get();
 
         for (i, frame) in self.frames.iter().take(num_extra_frames).enumerate() {
-            if (frame.youngest < self.youngest)
-                && ((self.youngest - frame.youngest) > i64::from(minimum_age.get()))
+            if (frame.latest_timestamp < self.latest_timestamp)
+                && ((self.latest_timestamp - frame.latest_timestamp) > i64::from(minimum_age.get()))
             {
                 to_remove.push(i);
             }
