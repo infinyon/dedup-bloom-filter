@@ -1,5 +1,4 @@
 use std::collections::{BTreeSet as StdBTreeSet, VecDeque};
-use std::iter::repeat;
 use std::num::NonZeroI64;
 use std::{cmp, mem};
 
@@ -29,8 +28,9 @@ impl Frame<BTreeSet> {
 
     /// Create a frame with perfect hash
     fn into_phf(self) -> Frame<PerfectHashSet> {
-        let mut keys: Vec<_> = self.inner_filter.into_iter().collect();
-        let values: Vec<()> = repeat(()).into_iter().take(keys.len()).collect();
+        let mut keys = self.inner_filter.into_iter().collect::<Vec<_>>();
+        // This shouldn't exist, but we have to do this because of the api of boomphf
+        let values = vec![(); keys.len()];
 
         keys.shrink_to_fit();
 
