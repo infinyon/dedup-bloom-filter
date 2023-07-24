@@ -2,12 +2,11 @@ use std::collections::{BTreeSet as StdBTreeSet, VecDeque};
 use std::num::NonZeroI64;
 use std::{cmp, mem};
 
-use boomphf::hashmap::BoomHashMap;
 use fluvio_smartmodule::Record;
 
 use crate::config::FilterConfig;
 
-type PerfectHashSet = BoomHashMap<Vec<u8>, ()>;
+type PerfectHashSet = StdBTreeSet<Vec<u8>>;
 type BTreeSet = StdBTreeSet<Vec<u8>>;
 
 /// A frame represents a portion of the overall filter's memory
@@ -28,11 +27,8 @@ impl Frame<BTreeSet> {
 
     /// Create a frame with perfect hash
     fn into_phf(self) -> Frame<PerfectHashSet> {
-        let keys: Vec<_> = self.inner_filter.into_iter().collect();
-        let values = vec![(); keys.len()];
-
         Frame {
-            inner_filter: PerfectHashSet::new(keys, values),
+            inner_filter: self.inner_filter,
             latest_timestamp: self.latest_timestamp,
         }
     }
@@ -222,19 +218,19 @@ mod tests {
         let mut filter = Filter {
             frames: vec![
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: i64::MAX,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: i64::MIN,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: i64::MIN,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: i64::MIN,
                 },
             ]
@@ -272,27 +268,27 @@ mod tests {
         let mut filter = Filter {
             frames: vec![
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: 130,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: 140,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: 150,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: 160,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: 170,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: 180,
                 },
             ]
@@ -332,7 +328,7 @@ mod tests {
 
         let mut filter = Filter {
             frames: vec![Frame {
-                inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                 latest_timestamp: i64::MIN,
             }]
             .into(),
