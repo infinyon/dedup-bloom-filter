@@ -1,16 +1,14 @@
-use mimalloc::MiMalloc;
-
-#[global_allocator]
-static GLOBAL: MiMalloc = MiMalloc;
-
 use std::time::Instant;
 
-use dedup_filter::{Filter, FilterConfig};
 use fluvio_smartmodule::{Record, RecordData};
+
+use dedup_filter::{Filter, FilterConfig};
 
 const NUM_RECORDS: u64 = 10_000_000;
 
 fn main() {
+    println!("starting");
+
     let num_records: usize = NUM_RECORDS.try_into().unwrap();
 
     let mut filter = Filter::new(FilterConfig {

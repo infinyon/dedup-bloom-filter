@@ -7,10 +7,15 @@ publish = false
 [dependencies]
 rand = "0.8.5"
 fluvio-smartmodule = "0.7"
-mimalloc = { version = "*", default-features = false }
 
 dedup-filter = { path = ".." }
 
 # Prevent this from interfering with workspaces
 [workspace]
 members = ["."]
+
+[profile.maxperf]
+inherits = "release"
+lto = true
+codegen-units = 1
+incremental = false
