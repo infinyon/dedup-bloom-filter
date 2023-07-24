@@ -8,11 +8,13 @@ use std::time::Instant;
 use dedup_filter::{Filter, FilterConfig};
 use fluvio_smartmodule::{Record, RecordData};
 
-const NUM_RECORDS: usize = 10_000_000;
+const NUM_RECORDS: u64 = 10_000_000;
 
 fn main() {
+    let num_records: usize = NUM_RECORDS.try_into().unwrap();
+
     let mut filter = Filter::new(FilterConfig {
-        num_records: NUM_RECORDS.try_into().unwrap(),
+        num_records: num_records.try_into().unwrap(),
         age: None,
         num_frames: 8.try_into().unwrap(),
     });
@@ -32,7 +34,7 @@ fn main() {
     loop {
         stdin.read_line(&mut buffer).unwrap();
 
-        match buffer.trim().parse::<usize>() {
+        match buffer.trim().parse::<u64>() {
             Ok(num) => {
                 let record = record(num);
                 let start = Instant::now();
@@ -48,7 +50,7 @@ fn main() {
     }
 }
 
-fn record(value: usize) -> Record {
+fn record(value: u64) -> Record {
     let key = value.to_be_bytes().repeat(4);
 
     let data = RecordData::from(key.as_slice());
