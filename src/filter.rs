@@ -2,12 +2,11 @@ use std::collections::{BTreeSet as StdBTreeSet, VecDeque};
 use std::num::NonZeroI64;
 use std::{cmp, mem};
 
-use boomphf::hashmap::BoomHashMap;
 use fluvio_smartmodule::Record;
 
 use crate::config::FilterConfig;
 
-type PerfectHashSet = BoomHashMap<Vec<u8>, ()>;
+type ImmutableSet = StdBTreeSet<Vec<u8>>;
 type BTreeSet = StdBTreeSet<Vec<u8>>;
 
 /// A frame represents a portion of the overall filter's memory
@@ -27,15 +26,9 @@ impl Frame<BTreeSet> {
     }
 
     /// Create a frame with perfect hash
-    fn into_phf(self) -> Frame<PerfectHashSet> {
-        let mut keys = self.inner_filter.into_iter().collect::<Vec<_>>();
-        // This shouldn't exist, but we have to do this because of the api of boomphf
-        let values = vec![(); keys.len()];
-
-        keys.shrink_to_fit();
-
+    fn into_phf(self) -> Frame<ImmutableSet> {
         Frame {
-            inner_filter: PerfectHashSet::new(keys, values),
+            inner_filter: self.inner_filter,
             latest_timestamp: self.latest_timestamp,
         }
     }
@@ -44,7 +37,7 @@ impl Frame<BTreeSet> {
 /// A filter that can be used for deterministic deduplication.
 pub struct Filter {
     // Queue of frames, oldest frame is dropped when capacity is full.
-    frames: VecDeque<Frame<PerfectHashSet>>,
+    frames: VecDeque<Frame<ImmutableSet>>,
     // we use a separate field for tip instead of putting it into the ring to avoid doing
     // things like ring.front().unwrap().
     // This verifies (at compile time) that we at least have one inner filter at all times.
@@ -225,19 +218,19 @@ mod tests {
         let mut filter = Filter {
             frames: vec![
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: i64::MAX,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: i64::MIN,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: i64::MIN,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: i64::MIN,
                 },
             ]
@@ -275,27 +268,27 @@ mod tests {
         let mut filter = Filter {
             frames: vec![
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: 130,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: 140,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: 150,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: 160,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: 170,
                 },
                 Frame {
-                    inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                    inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                     latest_timestamp: 180,
                 },
             ]
@@ -335,7 +328,7 @@ mod tests {
 
         let mut filter = Filter {
             frames: vec![Frame {
-                inner_filter: PerfectHashSet::new(keys.clone(), vec![(); keys.len()]),
+                inner_filter: keys.iter().cloned().collect::<StdBTreeSet<_>>(),
                 latest_timestamp: i64::MIN,
             }]
             .into(),
