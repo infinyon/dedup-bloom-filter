@@ -10,9 +10,6 @@ fluvio-smartmodule = "0.7"
 
 dedup-filter = { path = ".." }
 
-[target.'cfg(target_family = "wasm")'.dependencies]
-lol_alloc = "0.4"
-
 # Prevent this from interfering with workspaces
 [workspace]
 members = ["."]

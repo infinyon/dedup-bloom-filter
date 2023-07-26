@@ -1,14 +1,8 @@
 use std::time::Instant;
 
-#[cfg(target_arch = "wasm32")]
-use lol_alloc::{FreeListAllocator, LockedAllocator};
 use fluvio_smartmodule::{Record, RecordData};
 
 use dedup_filter::{Filter, FilterConfig};
-
-#[cfg(target_arch = "wasm32")]
-#[global_allocator]
-static ALLOCATOR: LockedAllocator<FreeListAllocator> = LockedAllocator::new(FreeListAllocator::new());
 
 const NUM_RECORDS: u64 = 10_000_000;
 
