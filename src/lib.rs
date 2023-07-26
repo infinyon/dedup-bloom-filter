@@ -63,12 +63,16 @@ fn init(params: SmartModuleExtraParams) -> Result<()> {
 
     let num_frames = params
         .get("num_frames")
-        .ok_or_else(|| eyre!("param 'num_frames' is required but not found"))?;
-    let num_frames = num_frames
-        .parse()
-        .map_err(|e| eyre!("failed to parse 'num_frames': {}", e))?;
-    let num_frames =
-        NonZeroUsize::new(num_frames).ok_or_else(|| eyre!("'num_frames' can't be zero"))?;
+        .map(|num_frames| {
+            let num_frames: usize = num_frames
+                .parse()
+                .map_err(|e| eyre!("failed to parse 'num_frames': {}", e))?;
+            let num_frames =
+                NonZeroUsize::new(num_frames).ok_or_else(|| eyre!("'num_frames' can't be zero"))?;
+            Ok::<_, Error>(num_frames)
+        })
+        .transpose()?
+        .unwrap_or(8.try_into().unwrap());
 
     let filter_config = FilterConfig {
         num_records,
