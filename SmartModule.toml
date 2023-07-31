@@ -1,12 +1,23 @@
 [package]
 name = "dedup-filter"
-group = "infinyon"
-version = "0.1.0"
+group = "infinyon-labs"
+version = "0.0.1"
 apiVersion = "0.1.0"
 description = ""
 license = "Apache-2.0"
 visibility = "public"
 
 [[params]]
-name = "input"
-description = "input description"
+name = "count"
+description = "The minimum number of records this filter will remember"
+optional = false
+
+[[params]]
+name = "age"
+description = "The minimum amount of time in milliseconds this filter will remember a record for."
+optional = true
+
+[[params]]
+name = "num_frames"
+description = "Number of internal frames the filter will use. It can be changed to tune memory/execution_time tradeoff."
+optional = true
