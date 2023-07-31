@@ -2,7 +2,7 @@ use std::collections::{BTreeSet as StdBTreeSet, VecDeque};
 use std::num::NonZeroI64;
 use std::{cmp, mem};
 
-use fluvio_smartmodule::Record;
+use fluvio_smartmodule::SmartModuleRecord;
 
 use crate::config::FilterConfig;
 
@@ -61,17 +61,10 @@ impl Filter {
     /// Insert a record into the filter
     ///
     /// If the filter did not previously contain this record, true is returned.
-    pub fn insert_record(&mut self, record: &Record) -> bool {
-        /// Get the absolute timestamp of a record.
-        ///
-        /// This isn't implemented properly due to current limitations.
-        ///
-        /// TODO: fix this when the real absolute timestamp is available.
-        fn get_absolute_timestamp_of_record(record: &Record) -> i64 {
-            record.get_header().get_offset_delta()
-        }
+    pub fn insert_record(&mut self, record: &SmartModuleRecord) -> bool {
+        // get absolute timestamp of record
+        let timestamp = record.timestamp();
 
-        let timestamp = get_absolute_timestamp_of_record(record);
         let key = match &record.key {
             Some(key) => key,
             // We assume the record is unique if it doesn't have a key
