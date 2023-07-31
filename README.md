@@ -1,6 +1,6 @@
 # Fluvio Deduplication SmartModule
 
-The `dedup-filter` is a smartmodule to serve deterministic deduplication use cases.
+The `dedup-filter` is a smartmodule to serve deduplication use cases.
 
 It will filter duplicate records in a given window.
 
