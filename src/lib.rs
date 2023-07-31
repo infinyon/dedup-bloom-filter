@@ -11,7 +11,8 @@ use std::{
 };
 
 use fluvio_smartmodule::{
-    dataplane::smartmodule::SmartModuleExtraParams, eyre, smartmodule, Error, Record, Result,
+    dataplane::smartmodule::SmartModuleExtraParams, eyre, smartmodule, Error, Result,
+    SmartModuleRecord,
 };
 use once_cell::sync::OnceCell;
 
@@ -24,14 +25,14 @@ pub use filter::Filter;
 static FILTER: OnceCell<Mutex<Filter>> = OnceCell::new();
 
 #[smartmodule(filter)]
-fn filter(record: &Record) -> Result<bool> {
+fn filter(record: &SmartModuleRecord) -> Result<bool> {
     let mut filter = get_filter()?;
 
     Ok(filter.insert_record(record))
 }
 
 #[smartmodule(look_back)]
-fn look_back(record: &Record) -> Result<()> {
+fn look_back(record: &SmartModuleRecord) -> Result<()> {
     let mut filter = get_filter()?;
 
     filter.insert_record(record);
