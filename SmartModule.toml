@@ -6,3 +6,8 @@ apiVersion = "0.1.0"
 description = ""
 license = "Apache-2.0"
 visibility = "public"
+
+[[params]]
+name = "num_frames"
+description = "Number of internal frames the filter will use. It can be changed to tune memory/execution_time tradeoff."
+optional = true
