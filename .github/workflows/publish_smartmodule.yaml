@@ -42,9 +42,9 @@ jobs:
           cache-targets: "false"
           cache-on-failure: "true"
       - name: Build
-        run: smdk build -p jolt
+        run: smdk build -p dedup-filter
       - name: Pack
-        run: smdk publish -p jolt --pack
+        run: smdk publish -p dedup-filter --pack
       - name: Upload artifact
         uses: actions/upload-artifact@v3
         with:
