@@ -1,6 +1,6 @@
 # Fluvio Deduplication SmartModule
 
-The dedup-filter is a smartmodule that filters out
+The <code>dedup-filter</code> is a smartmodule that filters out
  duplicate record keys in a specified window.
 
 ## Usage
