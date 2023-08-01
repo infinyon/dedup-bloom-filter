@@ -47,3 +47,10 @@ http:
   endpoint: "https://catfact.ninja/fact"
   interval: 10s  
 ```
+
+## Parameters
+
+## Configuration
+| Parameter       | default | type   | optional | description                                           |
+|:-------------|:--------| :---   | :---   |:------------------------------------------------------|
+| num_frames   |    8    | Integer | true |  Number of internal frames the filter will use. It can be changed to tune memory/execution_time tradeoff. More info can be found in [the docs](https://github.com/infinyon/dedup-filter/blob/b022ce44a7116d97c3e7898573c17317b30689a5/src/config.rs#L16C34-L16C34). |
