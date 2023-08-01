@@ -49,7 +49,7 @@ jobs:
         uses: actions/upload-artifact@v3
         with:
           name: smartmodule-artifact
-          path: smartmodule/.hub/dedup-filter-${{ github.event.inputs.smartmodule-version }}.ipkg
+          path: .hub/dedup-filter-${{ github.event.inputs.smartmodule-version }}.ipkg
   publish:
     needs: build
     uses: infinyon/fluvio/.github/workflows/smartmodule-publish.yml@master
