@@ -1,12 +1,13 @@
 [package]
 name = "dedup-filter"
-group = "infinyon"
-version = "0.1.0"
+group = "infinyon-labs"
+version = "0.0.1"
 apiVersion = "0.1.0"
 description = ""
 license = "Apache-2.0"
 visibility = "public"
 
 [[params]]
-name = "input"
-description = "input description"
+name = "num_frames"
+description = "Number of internal frames the filter will use. It can be changed to tune memory/execution_time tradeoff."
+optional = true

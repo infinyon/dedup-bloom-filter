@@ -28,6 +28,13 @@ Create a topic with this config:
 fluvio topic create -c topic.yaml
 ```
 
+#### Deduplication bounds
+
+| Parameter       | default | type   | optional | description                                           |
+|:-------------|:--------| :---   | :---   |:------------------------------------------------------|
+| count |    -    | Integer | false | Minimum number of records the filter will remember. It doesn't guarantee to remember records that came `count` records before now. |
+| age   |    -    | Integer | true | Minimum amount of time this filter will remember a record for. It can be specified using this format: `15days 2min 2s`, or `2min 5s`, or `15ms` | |
+
 ### Using on connector
 Configuration is similar to using it on `topic`. But it is under `topic/deduplication` field.
 
@@ -53,6 +60,4 @@ http:
 ## Configuration
 | Parameter       | default | type   | optional | description                                           |
 |:-------------|:--------| :---   | :---   |:------------------------------------------------------|
-| count        |    -    | Integer | false | Minimum number of records the filter will remember. It doesn't guarantee to remember records that came `count` records before now. |
-| age          |    -    | Integer | true | Minimum amount of time in milliseconds this filter will remember a record for. |
 | num_frames   |    8    | Integer | true |  Number of internal frames the filter will use. It can be changed to tune memory/execution_time tradeoff. More info can be found in [the docs](https://github.com/infinyon/dedup-filter/blob/b022ce44a7116d97c3e7898573c17317b30689a5/src/config.rs#L16C34-L16C34). |
