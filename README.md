@@ -28,6 +28,13 @@ Create a topic with this config:
 fluvio topic create -c topic.yaml
 ```
 
+#### Deduplication bounds
+
+| Parameter       | default | type   | optional | description                                           |
+|:-------------|:--------| :---   | :---   |:------------------------------------------------------|
+| count |    -    | Integer | false | Minimum number of records the filter will remember. It doesn't guarantee to remember records that came `count` records before now. |
+| age   |    -    | Integer | true | Minimum amount of time this filter will remember a record for. It can be specified using this format: `15days 2min 2s`, or `2min 5s`, or `15ms` | |
+
 ### Using on connector
 Configuration is similar to using it on `topic`. But it is under `topic/deduplication` field.
 
