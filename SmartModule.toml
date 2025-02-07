@@ -1,7 +1,7 @@
 [package]
-name = "dedup-filter"
+name = "bloom-filter"
 group = "infinyon-labs"
-version = "0.0.2"
+version = "0.1.0"
 apiVersion = "0.1.0"
 description = ""
 license = "Apache-2.0"

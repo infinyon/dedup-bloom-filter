@@ -24,6 +24,6 @@ impl FilterConfig {
         // We should have num_frames * frame_capacity(num_records) >= num_records
         //
         // round up when dividing
-        (self.num_records.get() + self.num_frames.get() - 1) / self.num_frames.get()
+        self.num_records.get().div_ceil(self.num_frames.get())
     }
 }
