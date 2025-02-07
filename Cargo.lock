@@ -3,14 +3,6 @@
 version = 4
 
 [[package]]
-name = "bloom-filter"
-version = "0.0.1"
-dependencies = [
- "fluvio-smartmodule",
- "once_cell",
-]
-
-[[package]]
 name = "bytes"
 version = "1.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -38,6 +30,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a47af21622d091a8f0fb295b88bc886ac74efcc613efc19f5d0b21de5c89e47"
 dependencies = [
  "rustc_version",
+]
+
+[[package]]
+name = "dedup-bloom-filter"
+version = "0.0.1"
+dependencies = [
+ "fluvio-smartmodule",
+ "once_cell",
 ]
 
 [[package]]

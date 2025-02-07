@@ -1,5 +1,5 @@
 [package]
-name = "bloom-filter"
+name = "dedup-bloom-filter"
 group = "infinyon-labs"
 version = "0.1.0"
 apiVersion = "0.1.0"
