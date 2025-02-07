@@ -1,11 +1,12 @@
 [package]
 name = "dedup-bloom-filter"
-group = "infinyon-labs"
+group = "fluvio"
 version = "0.1.0"
 apiVersion = "0.1.0"
-description = ""
+description = "Smartmodule that filters out duplicate record keys in a specified window."
 license = "Apache-2.0"
 visibility = "public"
+repository = "https://github.com/infinyon/dedup-bloom-filter"
 
 [[params]]
 name = "num_frames"

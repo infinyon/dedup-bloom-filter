@@ -20,7 +20,7 @@ deduplication:
     age: 5s # remember records for at least 5 seconds
   filter:
     transform:
-      uses: infinyon-labs/dedup-bloom-filter@0.1.0
+      uses: fluvio/dedup-bloom-filter@0.1.0
 ```
 
 Create a topic with this config:
