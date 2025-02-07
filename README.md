@@ -1,6 +1,6 @@
 # Fluvio Deduplication SmartModule
 
-The <code>dedup-filter</code> is a smartmodule that filters out
+The <code>dedup-bloom-filter</code> is a smartmodule that filters out
  duplicate record keys in a specified window.
 
 ## Usage
@@ -20,7 +20,7 @@ deduplication:
     age: 5s # remember records for at least 5 seconds
   filter:
     transform:
-      uses: infinyon-labs/dedup-filter@0.0.2
+      uses: fluvio/dedup-bloom-filter@0.1.0
 ```
 
 Create a topic with this config:
@@ -60,4 +60,4 @@ http:
 ## Configuration
 | Parameter       | default | type   | optional | description                                           |
 |:-------------|:--------| :---   | :---   |:------------------------------------------------------|
-| num_frames   |    8    | Integer | true |  Number of internal frames the filter will use. It can be changed to tune memory/execution_time tradeoff. More info can be found in [the docs](https://github.com/infinyon/dedup-filter/blob/b022ce44a7116d97c3e7898573c17317b30689a5/src/config.rs#L16C34-L16C34). |
+| num_frames   |    8    | Integer | true |  Number of internal frames the filter will use. It can be changed to tune memory/execution_time tradeoff. More info can be found in [the docs](https://github.com/infinyon/dedup-bloom-filter/blob/b022ce44a7116d97c3e7898573c17317b30689a5/src/config.rs#L16C34-L16C34). |

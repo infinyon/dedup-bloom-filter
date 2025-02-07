@@ -92,7 +92,7 @@ impl Filter {
         let found = self
             .frames
             .iter()
-            .any(|frame| frame.inner_filter.get(key).is_some());
+            .any(|frame| frame.inner_filter.contains(key));
 
         let found_at_tip = self.tip.inner_filter.contains(key);
         self.tip.latest_timestamp = cmp::max(timestamp, self.tip.latest_timestamp);
